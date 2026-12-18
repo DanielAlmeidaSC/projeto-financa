@@ -1,0 +1,8 @@
+{
+  "name": "nosso-caixa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel financeiro do casal com banco de dados Postgres (Neon) na Vercel",
+  "dependencies": { "@neondatabase/serverless": "^0.10.4" },
+  "engines": { "node": ">=18" }
+}
