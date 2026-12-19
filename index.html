@@ -67,7 +67,7 @@ main{padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:96px}
 </style>
 </head>
 <body>
-<div id="st" role="status"><!--teste--></div>
+<div id="st" role="status"></div>
 <div id="app"><nav id="nav"></nav><main id="main"></main></div>
 <script>
 const KEY='nosso-caixa-v1',P=['#4f8cff','#f4b942','#3ddc97','#ff6b7a','#b78bff'];
@@ -106,6 +106,7 @@ const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const cur=()=>ym(new Date());
+const mAnt=m=>{const[y,o]=m.split('-');return ym(new Date(+y,+o-2,1))},mProx=m=>{const[y,o]=m.split('-');return ym(new Date(+y,+o,1))};
 const months=k=>{const r=[],d=new Date();for(let i=k-1;i>=0;i--)r.push(ym(new Date(d.getFullYear(),d.getMonth()-i,1)));return r};
 const lb=s=>{const[y,m]=s.split('-');return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}).replace('.','')};
 const cOf=(m,id)=>sum(S.card.filter(c=>c.ym==m&&(!id||id=='all'||c.cid==id)),'val'),cardOf=m=>cOf(m),payOf=m=>sum(S.pays.filter(c=>c.ym==m),'val');
@@ -141,9 +142,9 @@ function mv(id,s){const b=S.boxes.find(x=>x.id==id),v=n(prompt(s>0?'Quanto vai g
 
 const V={
 home(){
- const inc=sum(S.incomes,'val'),sv=sum(S.boxes,'saved'),m=cur(),cm=cardOf(m),par=S.apt.parcela,ct=sum(billsOf(m),'val'),free=inc-par-cm-ct,pagas=S.apt.total-S.apt.restantes;
+ const inc=sum(S.incomes,'val'),sv=sum(S.boxes,'saved'),m=cur(),cm=cardOf(mAnt(m)),par=S.apt.parcela,ct=sum(billsOf(m),'val'),free=inc-par-cm-ct,pagas=S.apt.total-S.apt.restantes;
  return[`<h1>Visão geral</h1><p class="sub">Resumo de ${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</p>
- <div class="grid">${kpi('Renda do casal',brl(inc),S.people.length+' pessoa(s)')}${kpi('Guardado nas caixinhas',brl(sv),S.boxes.length+' caixinha(s)','ok')}${kpi('Cartões neste mês',brl(cm),'parcela do apto: '+brl(par),'gd')}${kpi('Contas do mês',brl(ct),sum(billsOf(m).filter(c=>c.paid[m]),'val')>0?brl(sum(billsOf(m).filter(c=>c.paid[m]),'val'))+' já pagas':'nenhuma paga ainda')}${kpi('Sobra estimada',brl(free),'renda − parcela − cartão − contas',free<0?'bad':'ok')}${kpi('Dívida do apartamento',brl(S.apt.divida),S.apt.restantes+' parcelas restantes')}</div>
+ <div class="grid">${kpi('Renda do casal',brl(inc),S.people.length+' pessoa(s)')}${kpi('Guardado nas caixinhas',brl(sv),S.boxes.length+' caixinha(s)','ok')}${kpi('Cartão a pagar neste mês',brl(cm),'fatura de '+lb(mAnt(m))+' · parcela do apto: '+brl(par),'gd')}${kpi('Contas do mês',brl(ct),sum(billsOf(m).filter(c=>c.paid[m]),'val')>0?brl(sum(billsOf(m).filter(c=>c.paid[m]),'val'))+' já pagas':'nenhuma paga ainda')}${kpi('Sobra estimada',brl(free),'renda − parcela − cartão − contas',free<0?'bad':'ok')}${kpi('Dívida do apartamento',brl(S.apt.divida),S.apt.restantes+' parcelas restantes')}</div>
  <div class="card" style="margin-bottom:14px"><h2>Apartamento: ${pagas} de ${S.apt.total} parcelas pagas</h2>${cells(S.apt.total,pagas)}</div>
  <div class="grid g2"><div class="card"><h2>Cartão e parcela, 12 meses</h2><div class="ch"><canvas id="c1"></canvas></div></div>
  <div class="card"><h2>Renda por pessoa</h2><div class="ch"><canvas id="c2"></canvas></div></div></div>`,()=>{
@@ -187,11 +188,11 @@ cartao(){
  const cs=S.cartoes,sel=cs.some(c=>c.id==F.cc)?F.cc:'all',ms=months(F.card),nm=id=>(cs.find(c=>c.id==id)||{name:'?'}).name;
  const v=ms.map(m=>cOf(m,sel)),tot=sum(v.map(x=>({x})),'x'),mx=Math.max(0,...v),filled=v.filter(x=>x>0).length;
  const hist=S.card.filter(c=>ms.includes(c.ym)&&(sel=='all'||c.cid==sel)&&c.val).sort((a,b)=>b.ym.localeCompare(a.ym)||nm(a.cid).localeCompare(nm(b.cid)));
- return[`<h1>Cartões de crédito</h1><p class="sub">Cadastre seus cartões e lance a fatura de cada um por mês. Lançar o mesmo mês no mesmo cartão substitui o valor.</p>
+ return[`<h1>Cartões de crédito</h1><p class="sub">Lance cada fatura no mês dela: a fatura de novembro, por exemplo, é paga em dezembro e entra na sobra de dezembro. Lançar o mesmo mês no mesmo cartão substitui o valor.</p>
  <div class="card" style="margin-bottom:14px"><h2>Meus cartões</h2><div style="margin-bottom:10px">${cs.map(c=>`<span class="tag">${esc(c.name)} ${del('cartoes',c.id)}</span>`).join('')||'<p class="empty">Nenhum cartão cadastrado.</p>'}</div><form onsubmit="return sub(event,'cartao')">${fld('Nome do cartão','name','text','','required maxlength=30 placeholder="Nubank da Ana"')}<button class="btn p">Adicionar cartão</button></form></div>
  <div class="head"><div>${chips('card')}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${['all',...cs.map(c=>c.id)].map(id=>`<button class="chip ${sel==id?'on':''}" onclick="F.cc='${id}';render()">${id=='all'?'Todos os cartões':esc(nm(id))}</button>`).join('')}</div></div>
- <div class="grid">${kpi('Total no período',brl(tot),F.card+' meses','gd')}${kpi('Média mensal',brl(filled?tot/filled:0),filled+' meses lançados')}${kpi('Maior fatura',brl(mx),mx?lb(ms[v.indexOf(mx)]):'')}${kpi('Fatura atual',brl(cOf(cur(),sel)),lb(cur()))}</div>
- <div class="card" style="margin-bottom:14px"><h2>Lançar fatura</h2>${cs.length?`<form onsubmit="return sub(event,'card')"><label>Cartão<select name="cid">${cs.map(c=>`<option value="${c.id}" ${c.id==sel?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${fld('Mês','ym','month',cur())}${fld('Valor (R$)','val','number')}<button class="btn p">Salvar fatura</button></form>`:'<p class="empty">Adicione um cartão acima para lançar faturas.</p>'}</div>
+ <div class="grid">${kpi('Total no período',brl(tot),F.card+' meses','gd')}${kpi('Média mensal',brl(filled?tot/filled:0),filled+' meses lançados')}${kpi('Maior fatura',brl(mx),mx?lb(ms[v.indexOf(mx)]):'')}${kpi('Paga neste mês',brl(cOf(mAnt(cur()),sel)),'fatura de '+lb(mAnt(cur())))}${kpi('Fatura em aberto',brl(cOf(cur(),sel)),'fatura de '+lb(cur())+', paga em '+lb(mProx(cur())),'gd')}</div>
+ <div class="card" style="margin-bottom:14px"><h2>Lançar fatura</h2>${cs.length?`<form onsubmit="return sub(event,'card')"><label>Cartão<select name="cid">${cs.map(c=>`<option value="${c.id}" ${c.id==sel?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${fld('Mês da fatura','ym','month',cur())}${fld('Valor (R$)','val','number')}<button class="btn p">Salvar fatura</button></form>`:'<p class="empty">Adicione um cartão acima para lançar faturas.</p>'}</div>
  <div class="grid g2"><div class="card"><h2>Evolução das faturas</h2><div class="ch"><canvas id="c1"></canvas></div></div>
  <div class="card"><h2>Histórico</h2><div class="scroll">${hist.map(c=>`<div class="row"><span>${lb(c.ym)}<br><small style="color:var(--mu)">${esc(nm(c.cid))}</small></span><span>${brl(c.val)} ${del('card',c.id)}</span></div>`).join('')||'<p class="empty">Sem faturas no período.</p>'}</div></div></div>`,()=>{
   if(sel=='all'&&cs.length>1)mk('c1','bar',{labels:ms.map(lb),datasets:cs.map((c,i)=>({label:c.name,data:ms.map(m=>cOf(m,c.id)),backgroundColor:P[i%5],borderRadius:3}))},{scales:{x:{stacked:true},y:Object.assign({stacked:true},money)}});
