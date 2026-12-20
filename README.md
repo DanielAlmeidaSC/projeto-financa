@@ -29,4 +29,3 @@ vercel dev
 
 ## Como funciona
 Os dados do casal ficam em uma linha da tabela `estado` (JSONB) com número de versão. Cada gravação confere a versão para um não sobrescrever a alteração do outro: se houver conflito, o painel recarrega a versão mais recente. A cada 30 segundos o painel verifica se o outro fez mudanças.
-# projeto-financa
