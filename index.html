@@ -92,6 +92,37 @@ main{padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:96px}
 .bl u i{display:block;height:100%;background:var(--ac);border-radius:9px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
 @media(max-width:820px){#q,.gh,.logo{display:none}nav button{font-size:.58rem}#bc{font-size:.85rem}}
+#mnav{display:none}
+#md>.card{width:min(420px,100%)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(max-width:820px){
+nav{display:none}
+#mnav{display:flex;position:fixed;inset:auto 0 0 0;z-index:9;align-items:flex-end;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--glass2);backdrop-filter:blur(10px);border-top:1px solid var(--ln)}
+#mnav button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.66rem;color:var(--mu);padding:6px 2px;border-radius:10px;min-height:48px;box-sizing:border-box}
+#mnav button b{font-size:1.25rem;line-height:1}
+#mnav button.on{color:var(--ac);font-weight:600}
+#mnav .fab{flex:none;width:54px;height:54px;border-radius:50%;background:var(--ac);color:#fff;font-size:1.9rem;justify-content:center;margin-top:-22px;min-height:0;box-shadow:0 6px 16px var(--glow)}
+main{padding:16px 14px 112px}
+h1{font-size:1.35rem}
+#top{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+#top>.btn.p,.bp,.stx{display:none}
+#bc b{font-size:1.05rem}
+.card{padding:14px}
+.k .n{font-size:1.3rem}
+.grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.g2{grid-template-columns:1fr}
+.ch{height:210px}
+.bl{grid-template-columns:90px 1fr auto}
+input,select,.btn,.chip{font-size:16px;min-height:44px}
+.chip{min-height:36px;white-space:nowrap;flex:none}
+.btn.x{min-height:40px;min-width:40px}
+form label{flex:1 1 100%}
+form .btn.p{width:100%}
+.head>div:has(.chip){display:flex;gap:6px;overflow-x:auto;max-width:100%;flex-wrap:nowrap;padding-bottom:2px}
+.row{gap:8px}
+#md{place-items:end center;padding:0}
+#md form,#md>.card{width:100%!important;max-width:none;border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+}
 </style>
 </head>
 <body>
@@ -102,7 +133,7 @@ const def=()=>({people:[],incomes:[],boxes:[],card:[],cartoes:[],metas:[],contas
 let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(def(),d)}catch(e){}return def()})();
 let versao=0,pend=false,timer=null;
 const cache=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const setSt=(t,c)=>{const e=document.getElementById('st');if(e){e.textContent=t;e.style.color=c||''}};
+const setSt=(t,c)=>{const e=document.getElementById('st');if(e){e.innerHTML='<span>●</span><span class="stx"> '+t.replace('● ','')+'</span>';e.style.color=c||''}};
 const save=()=>{cache();pend=true;clearTimeout(timer);setSt('Salvando…','var(--gd)');timer=setTimeout(push,500)};
 async function api(url,opt){const r=await fetch(url,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},opt));let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}
 async function push(){
@@ -226,7 +257,7 @@ home(){
  <div class="card"><h2>Apartamento: ${pagas} de ${S.apt.total} parcelas pagas</h2>${cells(S.apt.total,pagas)}</div>`,()=>{
   const ms=months(12);
   mk('c1','bar',{labels:ms.map(lb),datasets:[{type:'line',label:'Renda',data:ms.map(()=>inc),borderColor:P[2],backgroundColor:P[2],pointRadius:0,tension:.2},{label:'Parcela',data:ms.map(()=>par),backgroundColor:P[0],stack:'g'},{label:'Cartões',data:ms.map(cardOf),backgroundColor:P[1],stack:'g'},{label:'Contas',data:ms.map(x=>sum(billsOf(x),'val')),backgroundColor:P[3],stack:'g'}]},{scales:{x:{stacked:true},y:Object.assign({stacked:true},money)}});
-  mk('c2','doughnut',{labels:['Parcela do apto','Cartões','Contas','Sobra'],datasets:[{data:[par,cm,ct,Math.max(free,0)],backgroundColor:[P[0],P[1],P[3],P[2]],borderWidth:0}]},{cutout:'68%',plugins:{legend:{position:'right',labels:{boxWidth:10}}}})}]},
+  mk('c2','doughnut',{labels:['Parcela do apto','Cartões','Contas','Sobra'],datasets:[{data:[par,cm,ct,Math.max(free,0)],backgroundColor:[P[0],P[1],P[3],P[2]],borderWidth:0}]},{cutout:'68%',plugins:{legend:{position:innerWidth<600?'bottom':'right',labels:{boxWidth:10}}}})}]},
 
 metas(){
  const L=S.metas.map(g=>{const b=S.boxes.find(x=>x.id==g.bid),sv=b?b.saved:0;return{g,b,sv,f:Math.max(0,g.target-sv),mm:dm(cur(),g.ym)}}),tot=sum(S.metas,'target'),got=L.reduce((a,x)=>a+Math.min(x.sv,x.g.target),0);
@@ -262,7 +293,7 @@ contas(){
  <div class="head"><label style="flex:0 1 190px">Mês<input type="month" value="${m}" onchange="F.cm=this.value||cur();render()"></label></div>
  <div class="grid">${kpi('Total do mês',brl(tot),l.length+' conta(s)')}${kpi('Já pagas',brl(pg),pct(pg,tot)+'% do total','ok')}${kpi('A pagar',brl(tot-pg),l.filter(c=>!c.paid[m]).length+' pendente(s)',tot-pg>0?'gd':'ok')}</div>
  <div class="card" style="margin-bottom:14px"><h2>Nova conta</h2><form onsubmit="return sub(event,'conta')">${fld('Nome','name','text','','required placeholder="Conta de luz"')}<label>Categoria<select name="cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>${fld('Valor (R$)','val','number')}${fld('Dia do vencimento','day','number',hoje,'required min=1 max=31 step=1')}${fld('Mês de início','ym','month',m)}<label class="c"><input type="checkbox" name="rec" checked>Conta fixa (repete todo mês)</label><button class="btn p">Adicionar conta</button></form></div>
- <div class="grid g2"><div class="card"><h2>Contas de ${lb(m)}</h2><div class="scroll" style="max-height:480px">${l.map(c=>`<div class="row"><label class="c" style="flex:1;font-size:inherit;color:inherit"><input type="checkbox" ${c.paid[m]?'checked':''} onchange="tp('${c.id}','${m}')" aria-label="Marcar como paga"><span style="${c.paid[m]?'text-decoration:line-through;color:var(--mu)':''}">${esc(c.name)}<br><small class="${late(c)?'bad':''}" style="color:${late(c)?'':'var(--mu)'}">dia ${c.day} · ${esc(c.cat)}${c.rec?' · fixa':''}${late(c)?' · atrasada':''}</small></span></label><span>${brl(c.val)} ${del('contas',c.id)}</span></div>`).join('')||'<p class="empty">Nenhuma conta neste mês. Cadastre a primeira acima.</p>'}</div></div>
+ <div class="grid g2"><div class="card"><h2>Contas de ${lb(m)}</h2><div class="hb" style="margin-bottom:8px">${[['all','Todas'],['pend','Pendentes'],['pagas','Pagas']].map(([k,t])=>`<button class="chip ${(F.cs||'all')==k?'on':''}" onclick="F.cs='${k}';render()">${t}</button>`).join('')}</div><div class="scroll" style="max-height:480px">${l.filter(c=>F.cs=='pend'?!c.paid[m]:F.cs=='pagas'?!!c.paid[m]:true).map(c=>`<div class="row"><label class="c" style="flex:1;font-size:inherit;color:inherit"><input type="checkbox" ${c.paid[m]?'checked':''} onchange="tp('${c.id}','${m}')" aria-label="Marcar como paga"><span style="${c.paid[m]?'text-decoration:line-through;color:var(--mu)':''}">${esc(c.name)}<br><small class="${late(c)?'bad':''}" style="color:${late(c)?'':'var(--mu)'}">dia ${c.day} · ${esc(c.cat)}${c.rec?' · fixa':''}${late(c)?' · atrasada':''}</small></span></label><span>${brl(c.val)} ${del('contas',c.id)}</span></div>`).join('')||'<p class="empty">Nenhuma conta neste mês. Cadastre a primeira acima.</p>'}</div></div>
  <div class="card"><h2>Gastos por categoria</h2><div class="ch"><canvas id="c1"></canvas></div></div></div>`,()=>
   mk('c1','doughnut',{labels:cats.map(x=>x[0]),datasets:[{data:cats.map(x=>x[1]),backgroundColor:P.concat(['#5fd1e8','#e88fd1','#9aa6c7','#7bd36b']),borderWidth:0}]})]},
 
@@ -304,7 +335,18 @@ const TABS=[['home','◈','Visão geral'],['renda','◉','Renda'],['contas','☰
 function norm(){if(!Array.isArray(S.cartoes))S.cartoes=[];if(!Array.isArray(S.metas))S.metas=[];if(S.card.some(c=>!c.cid)){let d=S.cartoes[0];if(!d){d={id:uid(),name:'Cartão principal'};S.cartoes.push(d)}S.card.forEach(c=>{if(!c.cid)c.cid=d.id})}}
 function render(){norm();charts.forEach(c=>c.destroy());charts=[];const[h,f]=V[tab==='caixinhas'?'caixinhas':tab]();$('#main').innerHTML=h;f&&f();
  $('#nav').innerHTML='<div class="logo"><img src="/favicon-32.png" width="24" height="24" alt=""><b>Nosso Caixa</b></div>'+TABS.map(t=>(G[t[0]]?`<div class="gh">${G[t[0]]}</div>`:'')+`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)"><b>${t[1]}</b>${t[2]}</button>`).join('');
- $('#bc').innerHTML='Nosso Caixa / <b>'+TABS.find(t=>t[0]==tab)[2]+'</b>'}
+ $('#bc').innerHTML='<span class="bp">Nosso Caixa / </span><b>'+TABS.find(t=>t[0]==tab)[2]+'</b>';mnav()}
+const MAIS=['renda','caixinhas','metas','apto','dados'];
+const mb=t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)"><b>${t[1]}</b>${t[2]}</button>`;
+function mnav(){let m=document.getElementById('mnav');if(!m){m=document.createElement('div');m.id='mnav';document.body.appendChild(m)}
+ m.innerHTML=mb(['home','◈','Início'])+mb(['contas','☰','Contas'])+'<button class="fab" onclick="menuNovo()" aria-label="Criar novo">+</button>'+mb(['cartao','▤','Cartões'])+`<button class="${MAIS.includes(tab)?'on':''}" onclick="mais()"><b>⋯</b>Mais</button>`}
+function mais(){const d=document.createElement('div');d.id='md';
+ d.innerHTML='<div class="card"><h2>Mais opções</h2><div class="grid" style="grid-template-columns:1fr 1fr;margin:0 0 10px">'+TABS.filter(t=>MAIS.includes(t[0])).map(t=>`<button class="btn" data-t="${t[0]}"><b>${t[1]}</b> ${t[2]}</button>`).join('')+'</div><div class="grid" style="grid-template-columns:1fr 1fr;margin:0"><button class="btn" data-a="tema">◐ Alternar tema</button><button class="btn" data-a="sync">⟳ Sincronizar</button></div></div>';
+ document.body.appendChild(d);d.onkeydown=e=>{if(e.key=='Escape')d.remove()};
+ d.onclick=e=>{const t=e.target.closest('[data-t]'),a=e.target.closest('[data-a]');if(!t&&!a&&e.target!=d)return;d.remove();
+  if(t){tab=t.dataset.t;render();scrollTo(0,0)}
+  if(a&&a.dataset.a=='tema')applyTema(temaAtual()=='claro'?'escuro':'claro',true);
+  if(a&&a.dataset.a=='sync')pull()}}
 const NAVK={incomes:'renda',people:'renda',boxes:'caixinhas',metas:'metas',cartoes:'cartao',contas:'contas'};
 function busca(q){const r=$('#qr');q=q.trim().toLowerCase();if(!q){r.hidden=true;return}
  const L=[];[['incomes','desc'],['people','name'],['boxes','name'],['metas','name'],['cartoes','name'],['contas','name']].forEach(([k,f])=>S[k].forEach(x=>{if(String(x[f]).toLowerCase().includes(q))L.push([k,x[f],x.val??x.saved??x.target])}));
