@@ -197,7 +197,7 @@ const H={
  meta:o=>S.metas.push({id:uid(),name:o.name,target:n(o.target),ym:o.ym,bid:o.bid}),
  cartao:o=>S.cartoes.push({id:uid(),name:o.name.trim()}),
  card:o=>{S.card=S.card.filter(c=>!(c.ym==o.ym&&c.cid==o.cid));S.card.push({id:uid(),cid:o.cid,ym:o.ym,val:n(o.val)})},
- apt:o=>Object.assign(S.apt,{parcela:n(o.parcela),divida:n(o.divida),restantes:n(o.restantes),total:n(o.total),amort:n(o.amort)}),
+ apt:o=>Object.assign(S.apt,{parcela:n(o.parcela),divida:n(o.divida),restantes:n(o.restantes),total:n(o.total),amort:n(o.amort),inicio:o.inicio||''}),
  pay:o=>{const v=n(o.val);S.pays.push({id:uid(),ym:o.ym,val:v});if(o.dec)S.apt.restantes=Math.max(0,S.apt.restantes-1);if(o.abate)S.apt.divida=Math.max(0,S.apt.divida-v)},
  amort:o=>{const v=n(o.val);S.amorts.push({id:uid(),ym:o.ym,val:v});S.apt.divida=Math.max(0,S.apt.divida-v);S.apt.amort+=v}
 };
@@ -256,7 +256,7 @@ home(){
  <div class="card"><h2>Caixinhas</h2>${S.boxes.map(b=>`<div class="bl"><span>${esc(b.name)}</span><u><i style="width:${pct(b.saved,b.goal)}%"></i></u><b>${brl(b.saved)}</b></div>`).join('')||'<p class="empty">Nenhuma caixinha ainda.</p>'}</div></div>
  <div class="card"><h2>Apartamento: ${pagas} de ${S.apt.total} parcelas pagas</h2>${cells(S.apt.total,pagas)}</div>`,()=>{
   const ms=months(12);
-  mk('c1','bar',{labels:ms.map(lb),datasets:[{type:'line',label:'Renda',data:ms.map(()=>inc),borderColor:P[2],backgroundColor:P[2],pointRadius:0,tension:.2},{label:'Parcela',data:ms.map(()=>par),backgroundColor:P[0],stack:'g'},{label:'Cartões',data:ms.map(cardOf),backgroundColor:P[1],stack:'g'},{label:'Contas',data:ms.map(x=>sum(billsOf(x),'val')),backgroundColor:P[3],stack:'g'}]},{scales:{x:{stacked:true},y:Object.assign({stacked:true},money)}});
+  mk('c1','bar',{labels:ms.map(lb),datasets:[{type:'line',label:'Renda',data:ms.map(()=>inc),borderColor:P[2],backgroundColor:P[2],pointRadius:0,tension:.2},{label:'Parcela',data:ms.map(x=>payOf(x)||(S.apt.inicio?(x>=S.apt.inicio&&x<=m?par:0):(x==m?par:0))),backgroundColor:P[0],stack:'g'},{label:'Cartões',data:ms.map(cardOf),backgroundColor:P[1],stack:'g'},{label:'Contas',data:ms.map(x=>sum(billsOf(x),'val')),backgroundColor:P[3],stack:'g'}]},{scales:{x:{stacked:true},y:Object.assign({stacked:true},money)}});
   mk('c2','doughnut',{labels:['Parcela do apto','Cartões','Contas','Sobra'],datasets:[{data:[par,cm,ct,Math.max(free,0)],backgroundColor:[P[0],P[1],P[3],P[2]],borderWidth:0}]},{cutout:'68%',plugins:{legend:{position:innerWidth<600?'bottom':'right',labels:{boxWidth:10}}}})}]},
 
 metas(){
@@ -318,7 +318,7 @@ apto(){
  return[`<h1>Apartamento</h1><p class="sub">Financiamento de ${a.total} parcelas. Cada célula abaixo é uma parcela.</p>
  <div class="grid">${kpi('Valor da parcela',brl(a.parcela))}${kpi('Dívida atual',brl(a.divida),'saldo devedor','bad')}${kpi('Parcelas restantes',a.restantes,'de '+a.total)}${kpi('Amortizado',brl(a.amort),S.amorts.length+' amortização(ões)','ok')}${kpi('Previsão de quitação',a.restantes?fim.toLocaleDateString('pt-BR',{month:'short',year:'numeric'}):'Quitado',a.restantes?(a.restantes/12).toFixed(1).replace('.',',')+' anos no ritmo atual':'')}</div>
  <div class="card" style="margin-bottom:14px"><h2>${pagas} parcelas pagas · ${pct(pagas,a.total)}% do financiamento</h2>${cells(a.total,pagas)}</div>
- <div class="grid g2"><div class="card"><h2>Dados do financiamento</h2><form onsubmit="return sub(event,'apt')">${fld('Valor da parcela (R$)','parcela','number',a.parcela)}${fld('Dívida atual (R$)','divida','number',a.divida)}${fld('Parcelas restantes','restantes','number',a.restantes,'required step=1')}${fld('Total de parcelas','total','number',a.total,'required step=1')}${fld('Total amortizado (R$)','amort','number',a.amort)}<button class="btn p">Atualizar dados</button></form></div>
+ <div class="grid g2"><div class="card"><h2>Dados do financiamento</h2><form onsubmit="return sub(event,'apt')">${fld('Valor da parcela (R$)','parcela','number',a.parcela)}${fld('Dívida atual (R$)','divida','number',a.divida)}${fld('Parcelas restantes','restantes','number',a.restantes,'required step=1')}${fld('Total de parcelas','total','number',a.total,'required step=1')}${fld('Total amortizado (R$)','amort','number',a.amort)}${fld('Mês da primeira parcela','inicio','month',a.inicio||'','data-o=1')}<button class="btn p">Atualizar dados</button></form></div>
  <div class="card"><h2>Registrar parcela paga</h2><form onsubmit="return sub(event,'pay')">${fld('Mês','ym','month',cur())}${fld('Valor pago (R$)','val','number',a.parcela||'')}<label class="c"><input type="checkbox" name="dec" checked>Descontar 1 das parcelas restantes</label><label class="c"><input type="checkbox" name="abate">Abater o valor da dívida atual</label><button class="btn p">Registrar pagamento</button></form></div>
  <div class="card"><h2>Registrar amortização</h2><form onsubmit="return sub(event,'amort')">${fld('Mês','ym','month',cur())}${fld('Valor amortizado (R$)','val','number')}<button class="btn p">Amortizar</button></form><div class="scroll" style="margin-top:8px">${[...S.amorts].reverse().map(x=>`<div class="row"><span>${lb(x.ym)}</span><span>${brl(x.val)} ${del('amorts',x.id)}</span></div>`).join('')}</div></div></div>
  <div class="head"><h2 style="margin:0">Histórico de parcelas pagas</h2><div>${chips('pay')}</div></div>
